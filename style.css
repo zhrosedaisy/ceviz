@@ -114,7 +114,8 @@ nav button[aria-pressed=true]{background:rgba(255,241,216,.16);color:var(--gold)
 .chip[aria-pressed=true]{background:#8b3a24;color:#fff6e4}
 .bookHead{display:flex;gap:14px;align-items:center;margin-bottom:12px}
 .bookHead img{width:48px;border-radius:2px 4px 4px 2px;box-shadow:0 3px 7px rgba(0,0,0,.3)}
-.noteLine{display:grid;grid-template-columns:92px minmax(0,1fr);gap:4px 12px;width:100%;padding:13px 0;border:0;border-top:1px solid #dfcba2;background:none;text-align:left}
+.noteLine{display:grid;grid-template-columns:92px minmax(0,1fr);gap:4px 12px;width:100%;padding:13px 0;border:0;background:none;text-align:left}
+.sheet .swipe{border-top:1px solid #dfcba2}
 .noteLine strong{color:#8b3a24}
 .noteLine span,.note p{white-space:pre-wrap;overflow-wrap:anywhere}
 .sheet .chips{margin-bottom:12px}
@@ -131,7 +132,7 @@ textarea::placeholder{color:#75604a;opacity:1}
 #noteList{display:grid;gap:10px}
 .note{padding:4px 14px 13px;border-radius:9px;background:#f7dd94}
 .note:has(textarea){padding-top:13px}
-.note.here{box-shadow:0 0 0 2px #8b3a24}
+.note.here{box-shadow:inset 0 0 0 2px #8b3a24}
 .note p{margin:0}
 .noteHead{display:flex;gap:16px}
 .gap{flex:1}
@@ -187,3 +188,15 @@ summary::after{content:"▾";margin-left:8px}
 .stack{display:grid;gap:10px;margin-bottom:14px}
 .away img{opacity:.55}
 @media(max-width:700px){.top{gap:8px}nav{margin:0}.top h1{flex:1}}
+
+/* Notu sola kaydırınca çıkan silme düğmesi */
+.swipe{display:flex;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}
+.swipe::-webkit-scrollbar{display:none}
+.swipe>*{scroll-snap-align:start}
+.swipe>:first-child{flex:0 0 100%;min-width:0}
+.swipe .swipeDel{flex:0 0 84px;margin-left:8px;border:0;border-radius:9px;background:#a3301a;color:#fff6e4;font-weight:700;scroll-snap-align:end}
+.sheet .swipeDel{margin-block:6px;min-height:44px}
+.swipe :focus-visible{outline-offset:-3px}
+.swipeDel:focus-visible{outline-color:#fff6e4}
+.swipe:has(textarea){overflow:visible}
+.swipe:has(textarea) .swipeDel{display:none}

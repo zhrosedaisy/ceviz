@@ -61,8 +61,26 @@ export class Notes {
     try { await db.dropNote(note.id); } catch (e) { console.error(e); return this.toast('Not silinemedi. Yeniden dene.'); }
     this.onDrop(note);
     this.all = this.all.filter((n) => n.id !== note.id);
-    this.renderPanel();
-    this.toast('Not silindi.', 'Geri al', async () => { if (await this.keep(note)) { this.all.push(note); this.renderPanel(); } });
+    this.renderPanel(); this.redrawAll?.();
+    this.toast('Not silindi.', 'Geri al', async () => { if (await this.keep(note)) { this.all.push(note); this.renderPanel(); this.redrawAll?.(); } });
+  }
+
+  // Sola kaydırınca silme düğmesi çıkar. Tarayıcının kendi kaydırması kullanılır; telefonda da dokunmatik yüzeyde de çalışır.
+  swipe(note, content) {
+    const row = el('div', 'swipe'), del = button('Sil', 'swipeDel', () => this.drop(note));
+    del.setAttribute('aria-label', `Sayfa ${note.page} notunu sil`);
+    row.append(content, del);
+    // Kapanırken de kaydırma olayı gelir; o sırada diğer notlara karışmasın.
+    const close = (r) => { r.closing = true; r.scrollTo({ left: 0, behavior: 'smooth' }); setTimeout(() => { r.closing = false; }, 600); };
+    row.addEventListener('scroll', () => { // aynı anda yalnızca bir not açık kalır
+      if (row.closing || row.scrollLeft < 8) return;
+      document.querySelectorAll('.swipe').forEach((r) => { if (r !== row && !r.closing && r.scrollLeft) close(r); });
+    }, { passive: true });
+    content.addEventListener('click', (e) => { // açıkken nota dokunmak yalnızca kapatır
+      if (row.scrollLeft < 8) return;
+      e.preventDefault(); e.stopPropagation(); close(row);
+    }, true);
+    return row;
   }
 
   // --- Ayraç ----------------------------------------------------------------
@@ -107,11 +125,12 @@ export class Notes {
       }),
       button('Sil', 'link', () => this.drop(note)));
     box.append(head, text);
-    return box;
+    return this.swipe(note, box);
   }
 
   // --- Ana ekrandaki Notlar sekmesi -------------------------------------------
   renderAll(books, covers, open) {
+    this.redrawAll = () => this.renderAll(books, covers, open);
     const groups = books.map((b) => ({ b, notes: this.of(b.id) })).filter(({ b, notes }) => notes.length || b.marks?.length)
       .sort((x, y) => y.b.opened - x.b.opened);
     $('allEmpty').hidden = groups.length > 0;
@@ -125,7 +144,7 @@ export class Notes {
       }
       for (const n of notes) {
         const item = button('', 'noteLine', () => open(b, n.page));
-        item.append(el('strong', '', `Sayfa ${n.page}`), el('span', '', n.text)); box.append(item);
+        item.append(el('strong', '', `Sayfa ${n.page}`), el('span', '', n.text)); box.append(this.swipe(n, item));
       }
       return box;
     }));
