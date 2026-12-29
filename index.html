@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Ceviz</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#294338">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ceviz">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="simge/simge-180.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23294338'/%3E%3Crect x='11' y='6' width='11' height='16' rx='1' fill='%23f0c779'/%3E%3Crect y='22' width='32' height='4' fill='%23b98353'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lora:wght@600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section id="home" data-view="books">
+  <div class="top">
+    <h1 id="homeTitle">Kitaplığım</h1>
+    <nav aria-label="Bölümler">
+      <button data-go="books" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5V19C6 18 9 18 12 20C15 18 18 18 21 19V5C18 4 15 4 12 6V20"/></svg>Kitaplık</button>
+      <button data-go="notes" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4H19V15L14 20H5ZM9 9H15M9 13H12"/></svg>Notlar</button>
+      <button data-go="stats" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20V9"/></svg>Okuma</button>
+    </nav>
+    <button id="cloudOpen" class="icon" aria-label="Eşitleme" data-state="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19A4.500 4.500 0 0 1 6.500 10A6 6 0 0 1 18 9.500A4.800 4.800 0 0 1 17.500 19Z"/></svg></button>
+    <button id="add" class="icon" aria-label="PDF ekle" hidden><svg viewBox="0 0 24 24"><path d="M12 5V19M5 12H19"/></svg></button>
+  </div>
+  <div id="viewBooks">
+  <p id="error" role="alert"></p>
+  <div id="empty" hidden>
+    <p>Rafların seni bekliyor. İlk kitabını ekle, bir kerede birden fazla PDF de seçebilirsin.</p>
+    <button id="pick" class="primary">PDF ekle</button>
+  </div>
+  <div id="now" hidden>
+    <img id="nowCover" alt="">
+    <div>
+      <div id="nowPage"></div>
+      <h2 id="nowTitle"></h2>
+      <div class="bar"><div id="nowBar"></div></div>
+      <button id="resume" class="primary">Okumaya devam et</button>
+    </div>
+  </div>
+  <div id="shelves"></div>
+  </div>
+
+  <div id="viewNotes">
+    <p id="allEmpty">Henüz notun yok. Kitap okurken üstteki not simgesine dokunup ilkini yazabilirsin.</p>
+    <div id="allNotes"></div>
+  </div>
+
+  <div id="viewStats">
+    <section class="sheet">
+      <h2>Bugün</h2>
+      <div class="big"><b id="todayValue">0</b> <span id="todayTarget"></span></div>
+      <div class="bar"><div id="todayBar"></div></div>
+      <p id="todayText"></p>
+      <div class="goal">
+        <div class="units" role="radiogroup" aria-label="Hedef türü">
+          <label><input type="radio" name="unit" value="dakika">Dakika</label>
+          <label><input type="radio" name="unit" value="sayfa">Sayfa</label>
+        </div>
+        <div class="step">
+          <button id="less" class="icon" aria-label="Hedefi azalt"><svg viewBox="0 0 24 24"><path d="M5 12H19"/></svg></button>
+          <span>Günlük hedef<b id="goalValue" aria-live="polite"></b></span>
+          <button id="more" class="icon" aria-label="Hedefi artır"><svg viewBox="0 0 24 24"><path d="M12 5V19M5 12H19"/></svg></button>
+        </div>
+      </div>
+    </section>
+    <section class="sheet">
+      <h2 id="weekTitle"></h2>
+      <div id="chart" role="img"><div id="goalLine"><span></span></div><div id="bars"></div></div>
+      <div id="dayNames" aria-hidden="true"></div>
+    </section>
+    <section class="sheet">
+      <h2 id="doneTitle"></h2>
+      <p id="doneText"></p>
+    </section>
+  </div>
+</section>
+
+<template id="dots"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H5.01M12 12H12.01M19 12H19.01" stroke-width="3"/></svg></template>
+
+<dialog id="edit" aria-labelledby="editHead">
+  <form id="editForm">
+    <h2 id="editHead">Kitap seçenekleri</h2>
+    <div class="fields">
+      <img id="preview" alt="Kapak önizlemesi">
+      <div>
+        <label for="bookName">Kitabın adı</label>
+        <input id="bookName" type="text" autocomplete="off">
+        <label for="coverPage">Kapak olacak sayfa</label>
+        <input id="coverPage" type="number" min="1" inputmode="numeric">
+      </div>
+    </div>
+    <p id="editNote" role="alert"></p>
+    <div class="actions">
+      <button id="cancelEdit" type="button" class="plain">Vazgeç</button>
+      <button id="saveBook" class="primary">Kaydet</button>
+    </div>
+    <button id="remove" type="button" class="danger">Kitabı sil</button>
+    <div id="sure" hidden>
+      <p>Kitap, notları, ayraçları ve kaldığın yer Ceviz'den silinecek, geri alınamaz. Eşitleme açıksa diğer cihazlarından da silinir. Bilgisayarındaki asıl PDF'e dokunulmaz.</p>
+      <div class="actions">
+        <button id="keep" type="button" class="plain">Kalsın</button>
+        <button id="reallyRemove" type="button" class="primary red">Evet, sil</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="cloud" aria-labelledby="cloudHead">
+  <h2 id="cloudHead">Eşitleme</h2>
+  <form id="cloudForm">
+    <p>Giriş yapınca kitapların, notların ve kaldığın yer bütün cihazlarında aynı olur.</p>
+    <details id="cloudPlace">
+      <summary>Bulut bağlantısı</summary>
+      <label for="cloudUrl">Proje adresi</label>
+      <input id="cloudUrl" type="text" inputmode="url" placeholder="https://….supabase.co" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <label for="cloudKey">Publishable key</label>
+      <input id="cloudKey" type="text" placeholder="sb_publishable_…" autocomplete="off" autocapitalize="none" spellcheck="false">
+    </details>
+    <label for="mail">E-posta</label>
+    <input id="mail" type="email" autocomplete="username" required>
+    <label for="pass">Şifre</label>
+    <input id="pass" type="password" autocomplete="current-password" required>
+    <p id="cloudNote" role="alert"></p>
+    <div class="actions"><button id="signIn" class="primary">Giriş yap</button></div>
+  </form>
+  <div id="account" hidden>
+    <p id="accountMail"></p>
+    <p><strong id="syncText" role="status"></strong><br><span id="syncTime"></span></p>
+    <p id="bigText"></p>
+    <div class="stack"><button id="syncNow" class="primary">Şimdi eşitle</button><button id="getAll" class="plain"></button><button id="signOut" class="plain">Çıkış yap</button></div>
+    <p>Çıkış yapınca bu cihazdaki kitapların ve notların silinmez.</p>
+  </div>
+  <button id="cloudClose" class="danger">Kapat</button>
+</dialog>
+
+<section id="reader" hidden>
+  <canvas id="stage" role="img" aria-label="Kitap sayfası"></canvas>
+  <div id="dim"></div>
+
+  <header class="chrome">
+    <button id="back" class="icon" aria-label="Kitaplığa dön"><svg viewBox="0 0 24 24"><path d="M15 5L8 12L15 19"/></svg></button>
+    <h2 id="title"></h2>
+    <button id="zoomOut" class="icon wide" aria-label="Uzaklaştır"><svg viewBox="0 0 24 24"><path d="M5 12H19"/></svg></button>
+    <button id="zoomIn" class="icon wide" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24"><path d="M12 5V19M5 12H19"/></svg></button>
+    <button id="full" class="icon wide" aria-label="Tam ekran"><svg viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg></button>
+    <button id="mark" class="icon" aria-label="Bu sayfaya ayraç koy" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4H17V20L12 16L7 20Z"/></svg></button>
+    <button id="noteOpen" class="icon" aria-label="Notlar" aria-expanded="false" aria-controls="notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4H19V15L14 20H5ZM9 9H15M9 13H12"/></svg></button>
+    <button id="look" class="icon" aria-label="Sayfa rengi ve parlaklık" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24"><path d="M12 8A4 4 0 1 1 12 16A4 4 0 0 1 12 8M12 2V4M12 20V22M2 12H4M20 12H22M5 5L6 6M18 18L19 19M19 5L18 6M6 18L5 19"/></svg></button>
+  </header>
+
+  <div id="panel" hidden>
+    <fieldset>
+      <legend>Sayfa rengi</legend>
+      <label><input type="radio" name="tone" value="orijinal"><span class="dot" style="background:#fff"></span>Orijinal</label>
+      <label><input type="radio" name="tone" value="krem"><span class="dot" style="background:#f6e8cc"></span>Krem</label>
+      <label><input type="radio" name="tone" value="gece"><span class="dot" style="background:#1e1914"></span>Gece</label>
+    </fieldset>
+    <label class="check"><input id="crop" type="checkbox">Kenar boşluklarını kırp</label>
+    <label class="range" for="bright">Parlaklık</label>
+    <input id="bright" type="range" min="35" max="100">
+  </div>
+
+  <aside id="notes" aria-label="Notlar" hidden>
+    <div class="notesTop"><h2>Notlarım</h2><button id="noteClose" class="icon" aria-label="Notları kapat"><svg viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>
+    <form id="noteForm">
+      <div id="notePages" class="chips"></div>
+      <label id="noteLabel" for="noteText"></label>
+      <textarea id="noteText" rows="3" placeholder="Aklına geleni yaz"></textarea>
+      <button class="primary red">Notu kaydet</button>
+    </form>
+    <div id="markBox"><h3>Ayraçlar</h3><div id="markList" class="chips"></div></div>
+    <p id="noNotes">Bu kitapta henüz notun yok.</p>
+    <div id="noteList"></div>
+  </aside>
+
+  <div id="return" hidden><button id="goBack"></button><button id="stayHere">Burada kal</button></div>
+
+  <footer class="chrome">
+    <button id="prev" class="icon" aria-label="Önceki sayfa"><svg viewBox="0 0 24 24"><path d="M15 5L8 12L15 19"/></svg></button>
+    <div class="where">
+      <div><span id="pageText" aria-live="polite"></span><span id="percent"></span></div>
+      <input id="seek" type="range" min="1" step="1" aria-label="Sayfaya git">
+    </div>
+    <button id="next" class="icon" aria-label="Sonraki sayfa"><svg viewBox="0 0 24 24"><path d="M9 5L16 12L9 19"/></svg></button>
+  </footer>
+</section>
+
+<div id="toast" role="status" hidden><span id="toastText"></span><button id="toastAct"></button></div>
+<div id="loading" role="status" hidden>Kitap açılıyor…</div>
+<input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
+<script>
+// Dosyalardan biri yüklenemezse sayfa bir kez kendini yeniler, yine olmazsa haber verir.
+function loadFailed() {
+  let last = 0;
+  try { last = +sessionStorage.getItem('ceviz.yenile') || 0; sessionStorage.setItem('ceviz.yenile', Date.now()); } catch { last = Date.now(); }
+  if (Date.now() - last > 15000) return location.reload();
+  document.getElementById('error').textContent = 'Ceviz tam yüklenemedi. Sayfayı yenileyip yeniden dene.';
+}
+</script>
+<script type="module" src="js/app.js" onerror="loadFailed()"></script>
+</body>
+</html>

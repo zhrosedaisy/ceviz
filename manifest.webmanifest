@@ -1,0 +1,17 @@
+{
+  "name": "Ceviz",
+  "short_name": "Ceviz",
+  "description": "Kişisel kitaplığın",
+  "lang": "tr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#294338",
+  "theme_color": "#294338",
+  "icons": [
+    { "src": "simge/simge-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "simge/simge-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "simge/simge-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
