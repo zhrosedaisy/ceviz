@@ -52,6 +52,10 @@ export class Sync {
   note(n) { this.touch('note', n.id, { book: n.book, page: n.page, text: n.text, created: n.created }, false, n.updated); }
   dropNote(n) { this.touch('note', n.id, {}, true); }
   day(d) { this.touch('day', d.day, { seconds: Math.round(d.seconds), pages: d.pages }, false, d.updated ?? 1); }
+  // Biten kitaplar ("nut"): kitap sonradan silinse de ağaçtaki cevizi durur.
+  isDone(id) { const i = this.items.get('nut|' + id); return !!i && !i.deleted; }
+  setDone(b, on) { this.touch('nut', b.id, { title: b.title }, !on); }
+  nuts() { return [...this.items.values()].filter((i) => i.kind === 'nut' && !i.deleted).sort((a, b) => a.updated - b.updated).map((i) => i.data.title); }
   dropBook(id, notes) {
     this.touch('book', id, { files: true }, true);
     this.touch('place', id, {}, true); this.touch('marks', id, {}, true);

@@ -71,6 +71,16 @@
         </div>
       </div>
     </section>
+    <section class="sheet" id="growth">
+      <div class="scene"><svg id="tree" viewBox="0 0 400 280" role="img" preserveAspectRatio="xMidYMax slice"></svg></div>
+      <div>
+        <h2 id="treeTitle"></h2>
+        <p id="treeText"></p>
+        <p id="nutText"></p>
+        <h2 id="streakTitle"></h2>
+        <p id="streakText"></p>
+      </div>
+    </section>
     <section class="sheet">
       <h2 id="weekTitle"></h2>
       <div id="chart" role="img"><div id="goalLine"><span></span></div><div id="bars"></div></div>
@@ -97,6 +107,7 @@
         <input id="coverPage" type="number" min="1" inputmode="numeric">
       </div>
     </div>
+    <label class="check"><input id="bookDone" type="checkbox">Bu kitabı bitirdim</label>
     <p id="editNote" role="alert"></p>
     <div class="actions">
       <button id="cancelEdit" type="button" class="plain">Vazgeç</button>
@@ -151,6 +162,7 @@
     <button id="zoomOut" class="icon wide" aria-label="Uzaklaştır"><svg viewBox="0 0 24 24"><path d="M5 12H19"/></svg></button>
     <button id="zoomIn" class="icon wide" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24"><path d="M12 5V19M5 12H19"/></svg></button>
     <button id="full" class="icon wide" aria-label="Tam ekran"><svg viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg></button>
+    <button id="findOpen" class="icon" aria-label="İçindekiler ve arama" aria-expanded="false" aria-controls="find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4A6.500 6.500 0 1 1 10.500 17A6.500 6.500 0 0 1 10.500 4M15.500 15.500L20 20"/></svg></button>
     <button id="mark" class="icon" aria-label="Bu sayfaya ayraç koy" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4H17V20L12 16L7 20Z"/></svg></button>
     <button id="noteOpen" class="icon" aria-label="Notlar" aria-expanded="false" aria-controls="notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4H19V15L14 20H5ZM9 9H15M9 13H12"/></svg></button>
     <button id="look" class="icon" aria-label="Sayfa rengi ve parlaklık" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24"><path d="M12 8A4 4 0 1 1 12 16A4 4 0 0 1 12 8M12 2V4M12 20V22M2 12H4M20 12H22M5 5L6 6M18 18L19 19M19 5L18 6M6 18L5 19"/></svg></button>
@@ -168,7 +180,14 @@
     <input id="bright" type="range" min="35" max="100">
   </div>
 
-  <aside id="notes" aria-label="Notlar" hidden>
+  <aside id="find" class="side" aria-label="İçindekiler ve arama" hidden>
+    <div class="notesTop"><h2>İçindekiler</h2><button id="findClose" class="icon" aria-label="Paneli kapat"><svg viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>
+    <form id="findForm" role="search"><input id="query" type="search" placeholder="Kitapta ara" aria-label="Kitapta ara" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"></form>
+    <p id="findInfo" role="status"></p>
+    <div id="findList"></div>
+  </aside>
+
+  <aside id="notes" class="side" aria-label="Notlar" hidden>
     <div class="notesTop"><h2>Notlarım</h2><button id="noteClose" class="icon" aria-label="Notları kapat"><svg viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>
     <form id="noteForm">
       <div id="notePages" class="chips"></div>

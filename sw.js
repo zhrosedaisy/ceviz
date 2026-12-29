@@ -2,7 +2,7 @@
 const APP = 'ceviz-uygulama', LIB = 'ceviz-kitaplik-4.10.38';
 const PDF = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
 const FONTS = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lora:wght@600;700&display=swap';
-const FILES = ['./', 'style.css', 'manifest.webmanifest', 'simge/simge-180.png', 'simge/simge-192.png', ...['app', 'cloud', 'config', 'crop', 'db', 'fold', 'library', 'notes', 'pdf', 'reader', 'stats', 'sync'].map((n) => `js/${n}.js`)];
+const FILES = ['./', 'style.css', 'manifest.webmanifest', 'simge/simge-180.png', 'simge/simge-192.png', ...['app', 'cloud', 'config', 'crop', 'db', 'find', 'fold', 'library', 'notes', 'pdf', 'reader', 'stats', 'sync', 'tree'].map((n) => `js/${n}.js`)];
 const EXTRA = ['FoxitDingbats', 'FoxitFixed', 'FoxitFixedBold', 'FoxitFixedBoldItalic', 'FoxitFixedItalic', 'FoxitSerif', 'FoxitSerifBold', 'FoxitSerifBoldItalic', 'FoxitSerifItalic', 'FoxitSymbol'].map((n) => n + '.pfb')
   .concat(['Regular', 'Bold', 'Italic', 'BoldItalic'].map((n) => `LiberationSans-${n}.ttf`)).map((n) => PDF + 'standard_fonts/' + n);
 

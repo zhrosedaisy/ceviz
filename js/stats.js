@@ -1,4 +1,5 @@
 import { db } from './db.js';
+import { drawTree, stage } from './tree.js';
 
 const $ = (id) => document.getElementById(id);
 const IDLE = 5 * 60e3;   // bu kadar süre hiçbir şeye dokunulmazsa sayaç durur
@@ -8,8 +9,8 @@ const LONG = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartes
 const keyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export class Stats {
-  constructor({ store, toast, isReading, onDay, onGoal }) {
-    Object.assign(this, { store, toast, isReading, onDay, onGoal, days: new Map(), touched: 0, seen: null });
+  constructor({ store, toast, isReading, onDay, onGoal, nuts, onFinish }) {
+    Object.assign(this, { store, toast, isReading, onDay, onGoal, nuts, onFinish, days: new Map(), touched: 0, seen: null });
     this.device = store.get('cihaz', null) ?? Math.random().toString(36).slice(2, 10); store.set('cihaz', this.device);
     this.goal = { unit: 'dakika', dakika: 20, sayfa: 15, ...store.get('hedef', {}) };
     const touch = () => { this.touched = Date.now(); };
@@ -51,10 +52,12 @@ export class Stats {
     if (this.isReading() && (leaving || !document.hidden) && now - this.touched < IDLE) this.count(passed / 1000, 0);
   }
 
-  onPages(first, last) {
+  onPages(first, last, count) {
     const now = Date.now(), s = this.seen;
     if (s && s.first === first && s.last === last) return;
     if (s && first === s.last + 1 && now - s.time >= DWELL) this.count(0, s.last - s.first + 1);
+    // Son sayfaya kaydırarak değil, çevirerek gelince kitap bitmiş sayılır.
+    if (s && first === s.last + 1 && last === count) this.onFinish();
     this.seen = { first, last, time: now }; this.touched = now;
   }
 
@@ -74,8 +77,44 @@ export class Stats {
   saveGoal() { this.store.set('hedef', this.goal); this.onGoal({ ...this.goal }); this.render(this.books); }
   step(n) { this.goal[this.goal.unit] = Math.min(600, Math.max(5, this.target + n)); this.saveGoal(); }
 
+  // Art arda okunan günler. Her ay kaçırılan bir gün seriyi bozmaz; bugün henüz okunmadıysa da bozulmaz.
+  streak() {
+    const read = new Map();
+    for (const d of this.days.values()) { const k = d.day.split('|')[0], r = read.get(k) ?? [0, 0]; read.set(k, [r[0] + d.seconds, r[1] + d.pages]); }
+    const did = (d) => { const r = read.get(keyOf(d)); return !!r && (r[0] >= 60 || r[1] >= 1); };
+    const back = (d) => { d.setDate(d.getDate() - 1); return d; };
+    const from = (end) => {
+      const d = new Date(end), used = new Set();
+      let n = 0, passes = [];
+      for (;; back(d)) {
+        if (did(d)) { n++; for (const m of passes) used.add(m); passes = []; continue; }
+        const m = keyOf(d).slice(0, 7);
+        if (used.has(m) || passes.includes(m)) return { n, used };
+        passes.push(m); // yalnızca öncesinde okunan bir gün varsa hak kullanılmış olur
+      }
+    };
+    const now = new Date(); now.setHours(12, 0, 0, 0);
+    const today = did(now), current = from(today ? now : back(new Date(now)));
+    let best = current.n;
+    for (const k of read.keys()) { const [y, m, d] = k.split('-').map(Number), day = new Date(y, m - 1, d, 12); if (did(day)) best = Math.max(best, from(day).n); }
+    return { today, n: current.n, best, spent: current.used.has(keyOf(now).slice(0, 7)) };
+  }
+
+  renderGrowth() {
+    const hours = [...this.days.values()].reduce((s, d) => s + d.seconds, 0) / 3600, { name, next, left } = stage(hours), nuts = this.nuts();
+    const time = (h) => { const m = Math.ceil(h * 60 - 1e-6), t = [Math.floor(m / 60) && `${Math.floor(m / 60)} saat`, m % 60 && `${m % 60} dakika`].filter(Boolean); return t.join(' ') || '1 dakika'; };
+    drawTree($('tree'), hours, nuts);
+    $('treeTitle').textContent = `Ceviz ağacın: ${name}`;
+    $('treeText').textContent = next ? `${time(left)} daha okursan “${next}” olacak.` : `Toplam ${Math.floor(hours)} saat okudun, ağacın kocaman oldu.`;
+    $('nutText').textContent = nuts.length === 1 ? 'İlk cevizini kazandın: bitirdiğin ilk kitap.' : nuts.length ? `${nuts.length} cevizin var, her biri bitirdiğin bir kitap.` : 'Bitirdiğin her kitap ona bir ceviz verecek.';
+    $('tree').setAttribute('aria-label', `${name}, ${nuts.length} ceviz`);
+    const { today, n, best, spent } = this.streak();
+    $('streakTitle').textContent = !n ? 'Okuma serin bugün başlayabilir' : today ? (n === 1 ? 'Serin başladı: 1 gün' : `${n} gündür okuyorsun`) : `${n} günlük serin var`;
+    $('streakText').textContent = [!today && (n ? 'Bugün de okursan devam eder.' : 'Bir dakika ya da bir sayfa yeterli.'), n > 0 && (spent ? 'Bu ayki kaçırma hakkını kullandın.' : 'Bu ay bir gün kaçırsan da bozulmaz.'), best > n && `En uzun serin ${best} gün.`].filter(Boolean).join(' ');
+  }
+
   render(books = []) {
-    this.books = books;
+    this.books = books; this.renderGrowth();
     const { unit } = this.goal, target = this.target, today = this.amount(this.day()), left = target - today;
     $('todayValue').textContent = today; $('todayTarget').textContent = `/ ${target} ${unit}`;
     $('todayBar').style.width = Math.min(100, today / target * 100) + '%';
@@ -100,8 +139,8 @@ export class Stats {
     }));
     $('chart').setAttribute('aria-label', `Bu hafta gün gün ${unit}: ` + values.map((v, i) => `${LONG[i]} ${v}`).join(', '));
 
-    const done = books.filter((b) => b.opened && b.last >= b.pages);
+    const done = this.nuts();
     $('doneTitle').textContent = done.length ? `${done.length} kitap bitirdin` : 'Bitirdiğin kitaplar';
-    $('doneText').textContent = done.length ? done.map((b) => b.title).join(', ') : 'Bir kitabın son sayfasına gelince burada görünecek.';
+    $('doneText').textContent = done.length ? done.join(', ') : 'Bir kitabın son sayfasını çevirince burada görünecek.';
   }
 }

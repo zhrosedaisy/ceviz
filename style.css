@@ -104,7 +104,7 @@ nav button[aria-pressed=true]{background:rgba(255,241,216,.16);color:var(--gold)
 .sheet{margin-top:20px;padding:20px;border-radius:12px;background:#f7ead0;color:var(--ink);box-shadow:0 10px 22px rgba(0,0,0,.25)}
 .sheet h2{font-size:21px;line-height:1.25;overflow-wrap:anywhere}
 .sheet p{margin:6px 0 0}
-.sheet :focus-visible,#notes :focus-visible{outline-color:#8b3a24}
+.sheet :focus-visible,.side :focus-visible{outline-color:#8b3a24}
 #allEmpty{margin:24px 0;font-size:18px;max-width:34em}
 
 /* Notlar */
@@ -119,8 +119,8 @@ nav button[aria-pressed=true]{background:rgba(255,241,216,.16);color:var(--gold)
 .noteLine strong{color:#8b3a24}
 .noteLine span,.note p{white-space:pre-wrap;overflow-wrap:anywhere}
 .sheet .chips{margin-bottom:12px}
-#notes{position:absolute;z-index:1;top:0;right:0;bottom:0;width:360px;overflow-y:auto;overscroll-behavior:contain;padding:calc(10px + var(--sat)) 20px calc(20px + var(--sab));background:#f8ecd3;color:var(--ink);box-shadow:-10px 0 28px rgba(0,0,0,.35)}
-#notes .icon:hover{background:#ecd8ad}
+.side{position:absolute;z-index:1;top:0;right:0;bottom:0;width:360px;overflow-y:auto;overscroll-behavior:contain;padding:calc(10px + var(--sat)) 20px calc(20px + var(--sab));background:#f8ecd3;color:var(--ink);box-shadow:-10px 0 28px rgba(0,0,0,.35)}
+.side .icon:hover{background:#ecd8ad}
 .notesTop{display:flex;align-items:center;justify-content:space-between;margin-right:-10px}
 .notesTop h2{font-size:22px}
 #noteForm{display:grid;gap:10px;margin:6px 0 20px}
@@ -128,7 +128,7 @@ nav button[aria-pressed=true]{background:rgba(255,241,216,.16);color:var(--gold)
 textarea{display:block;width:100%;min-height:92px;padding:11px 13px;resize:vertical;font:inherit;border:1px solid #a98a63;border-radius:9px;background:#fffaf0;color:var(--ink)}
 textarea::placeholder{color:#75604a;opacity:1}
 #markBox{margin-bottom:20px}
-#notes h3{margin:0 0 8px;font-size:15px}
+.side h3{margin:0 0 8px;font-size:15px}
 #noteList{display:grid;gap:10px}
 .note{padding:4px 14px 13px;border-radius:9px;background:#f7dd94}
 .note:has(textarea){padding-top:13px}
@@ -140,7 +140,7 @@ textarea::placeholder{color:#75604a;opacity:1}
 #mark[aria-pressed=true]{color:var(--gold)}
 #mark[aria-pressed=true] svg{fill:currentColor}
 @media(min-width:900px){#reader.noted{--side:360px}}
-@media(max-width:899px){#notes{top:auto;left:0;width:auto;bottom:var(--kb,0px);max-height:min(66%,calc(100% - var(--kb,0px) - var(--sat)));padding-top:10px;border-radius:18px 18px 0 0;box-shadow:0 -10px 28px rgba(0,0,0,.4)}}
+@media(max-width:899px){.side{top:auto;left:0;width:auto;bottom:var(--kb,0px);max-height:min(66%,calc(100% - var(--kb,0px) - var(--sat)));padding-top:10px;border-radius:18px 18px 0 0;box-shadow:0 -10px 28px rgba(0,0,0,.4)}}
 #return{position:absolute;left:0;right:var(--side,0px);bottom:calc(84px + var(--sab));margin:auto;width:max-content;max-width:calc(100% - 24px - var(--side,0px));display:flex;border-radius:24px;background:#f7ead0;color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.45);overflow:hidden}
 #return button{min-height:46px;padding:0 16px;border:0;background:none;font-weight:700;font-size:15px}
 #return button+button{border-left:1px solid #d3bb8d;font-weight:400}
@@ -200,3 +200,31 @@ summary::after{content:"▾";margin-left:8px}
 .swipeDel:focus-visible{outline-color:#fff6e4}
 .swipe:has(textarea){overflow:visible}
 .swipe:has(textarea) .swipeDel{display:none}
+
+/* İçindekiler ve arama */
+#query{width:100%;min-height:46px;padding:0 14px;border:1px solid #a98a63;border-radius:9px;background:#fffaf0;color:var(--ink);font-size:16px}
+#query::placeholder{color:#75604a;opacity:1}
+#findInfo{margin:12px 0;font-size:14px;color:#6b5438}
+#findInfo:empty{margin:6px 0;min-height:0}
+.chapter,.hit{display:flex;width:100%;min-height:44px;border:0;border-top:1px solid #dfcba2;background:none;text-align:left}
+.chapter{align-items:center;justify-content:space-between;gap:14px;padding:9px 8px 9px calc(8px + var(--d)*16px)}
+.chapter span,.hit span{min-width:0;overflow-wrap:anywhere}
+.chapter[style*="--d: 0"]{font-weight:700}
+.chapter b{font-weight:400;color:#6b5438}
+.chapter[aria-current]{border-radius:9px;background:#f0d48a}
+.hit{flex-direction:column;gap:2px;padding:11px 8px;font-size:15px}
+.hit strong{color:#8b3a24}
+.hit small{font-size:13px;font-weight:400;color:#6b5438}
+.hit mark{padding:0 2px;border-radius:3px;background:#f3cf78;color:inherit;font-weight:700}
+.chapter:hover,.hit:hover{background:#f0dfb8}
+
+/* Ceviz ağacı */
+#growth{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:center}
+.scene{overflow:hidden;border-radius:10px;background:radial-gradient(circle at 50% 35%,#5c7560,#294338 75%)}
+#tree{width:100%;height:auto;stroke-width:0}
+#growth h2+p+p{margin-top:4px}
+#streakTitle{margin-top:20px;padding-top:18px;border-top:1px solid #dfcba2}
+.sway{transform-origin:200px 252px;animation:sway 7s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-.5deg)}to{transform:rotate(.7deg)}}
+@media(prefers-reduced-motion:reduce){.sway{animation:none}}
+@media(max-width:700px){#growth{grid-template-columns:1fr}}

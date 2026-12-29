@@ -5,6 +5,7 @@ import { Library, busy, explain } from './library.js';
 import { Notes } from './notes.js';
 import { Stats } from './stats.js';
 import { Sync } from './sync.js';
+import { Finder } from './find.js';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -28,7 +29,8 @@ const reader = new Reader($('stage'), {
     // Yalnızca sayfa gerçekten değişince yazılır; yoksa eski bir cihaz yeni yerini ezebilir.
     if (!returnTo && (book.page !== first || last > book.last)) { book.page = first; book.last = last; library.save(book); }
     notes.onPages(first === last ? [first] : [first, last]);
-    stats.onPages(first, last);
+    finder.onPages(first === last ? [first] : [first, last]);
+    stats.onPages(first, last, returnTo ? 0 : count);
   },
   onTap() { $('panel').hidden ? $('reader').classList.toggle('quiet') : showPanel(false); },
   onZoom(z) { $('reader').classList.toggle('zoomed', z > 1); $('zoomOut').disabled = z <= 1; $('zoomIn').disabled = z >= 5; },
@@ -39,10 +41,12 @@ const library = new Library({
   oldPlace: (id) => store.get('yer.' + id, null),
   notesOf: (id) => notes.of(id),
   onSave: (b) => sync.book(b),
+  isDone: (id) => sync.isDone(id), setDone: (b, on) => sync.setDone(b, on),
   onRemove: (id, gone) => { sync.dropBook(id, gone); notes.all = notes.all.filter((n) => n.book !== id); store.set('taslak.' + id, ''); },
 });
 const notes = new Notes({ onSave: (n) => sync.note(n), onDrop: (n) => sync.dropNote(n), store, toast, visit, saveBook: (b) => library.save(b), setMarks: (m) => reader.setMarks(m) });
-const stats = new Stats({ store, toast, isReading: () => !!book, onDay: (d) => sync.day(d), onGoal: (g) => sync.touch('setting', 'hedef', g) });
+const stats = new Stats({ store, toast, isReading: () => !!book, onDay: (d) => sync.day(d), onGoal: (g) => sync.touch('setting', 'hedef', g), nuts: () => sync.nuts(), onFinish });
+const finder = new Finder({ visit });
 const sync = new Sync({
   store, library, notes, stats, onState: showSync,
   onRemoved(b) { if (b === book) { closeBook(); toast('Bu kitap diğer cihazında silinmiş.'); } notes.all = notes.all.filter((n) => n.book !== b.id); },
@@ -57,12 +61,17 @@ const sync = new Sync({
   },
 });
 
+function onFinish() {
+  if (sync.isDone(book.id)) return;
+  sync.setDone(book, true); toast(`“${book.title}” bitti. Ağacına bir ceviz eklendi.`);
+}
+
 // Kaldığın yeri değiştirmeden başka bir sayfaya bakmak için
 function visit(page) {
   const shown = reader.sides(reader.pos).filter(Boolean);
   if (!shown.includes(page)) returnTo ??= book.page;
   reader.goTo(page);
-  if (!wide.matches) showNotes(false);
+  if (!wide.matches) { showNotes(false); showFind(false); }
 }
 function showReturn() {
   $('return').hidden = !returnTo;
@@ -99,7 +108,7 @@ async function openBook(b, page) {
     if (!returnTo && b.last < b.page) b.last = shown.at(-1);
     book = b;
     stats.start(); stats.onPages(shown[0], shown.at(-1));
-    notes.shown = shown; notes.open(b); showReturn();
+    notes.shown = shown; notes.open(b); finder.open(doc); finder.shown = shown; showReturn();
     await library.save(b);
     keepOpen(b.id);
   } catch (e) {
@@ -120,7 +129,7 @@ async function bring(b) {
 
 function closeBook() {
   if (document.fullscreenElement) document.exitFullscreen();
-  stats.tick(); book = null; returnTo = null; notes.close(); reader.close(); doc?.destroy(); doc = null;
+  stats.tick(); book = null; returnTo = null; notes.close(); finder.close(); reader.close(); doc?.destroy(); doc = null;
   keepOpen(''); show(false); library.render(); setView(view);
 }
 
@@ -129,13 +138,21 @@ function keepOpen(id) { try { sessionStorage.setItem('ceviz.acik', id); } catch 
 
 function show(reading) {
   $('home').hidden = reading; $('reader').hidden = !reading;
-  $('reader').classList.remove('quiet'); showPanel(false); showNotes(false);
+  $('reader').classList.remove('quiet'); showPanel(false); showNotes(false); showFind(false);
 }
 const wide = matchMedia('(min-width:900px)');
 function showNotes(on) {
-  $('notes').hidden = !on; $('reader').classList.toggle('noted', on);
+  if (on) showFind(false);
+  $('notes').hidden = !on; $('reader').classList.toggle('noted', on || !$('find').hidden);
   $('noteOpen').setAttribute('aria-expanded', on);
   if (on) { showPanel(false); if (wide.matches) $('noteText').focus(); document.querySelector('#noteList .here')?.scrollIntoView({ block: 'nearest' }); }
+}
+
+function showFind(on) {
+  if (on) showNotes(false);
+  $('find').hidden = !on; $('reader').classList.toggle('noted', on || !$('notes').hidden);
+  $('findOpen').setAttribute('aria-expanded', on);
+  if (on) { showPanel(false); if (wide.matches) $('query').focus(); finder.start(); }
 }
 
 // --- Ana ekranın sekmeleri ---
@@ -153,6 +170,8 @@ function showPanel(on) { $('panel').hidden = !on; $('look').setAttribute('aria-e
 $('back').onclick = () => { if (!opening) closeBook(); };
 $('noteOpen').onclick = () => showNotes($('notes').hidden);
 $('noteClose').onclick = () => { showNotes(false); $('noteOpen').focus(); };
+$('findOpen').onclick = () => showFind($('find').hidden);
+$('findClose').onclick = () => { showFind(false); $('findOpen').focus(); };
 $('goBack').onclick = () => reader.goTo(returnTo);
 $('stayHere').onclick = () => { returnTo = null; reader.goTo(reader.page); };
 $('prev').onclick = () => reader.go(-1);
@@ -176,8 +195,9 @@ $('bright').value = store.get('parlaklik', 100); dim($('bright').value);
 $('bright').oninput = (e) => { dim(e.target.value); store.set('parlaklik', +e.target.value); };
 
 addEventListener('keydown', (e) => {
+  if (!$('reader').hidden && (e.metaKey || e.ctrlKey) && e.key === 'f') { e.preventDefault(); showFind(true); return $('query').select(); }
   if ($('reader').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === 'Escape') return $('panel').hidden ? showNotes(false) : showPanel(false);
+  if (e.key === 'Escape') return $('panel').hidden ? (showNotes(false), showFind(false)) : showPanel(false);
   if (e.target.matches('input, textarea') || (e.key === ' ' && e.target.matches('button'))) return;
   const act = { ArrowRight: () => reader.go(1), PageDown: () => reader.go(1), ' ': () => reader.go(e.shiftKey ? -1 : 1), ArrowLeft: () => reader.go(-1), PageUp: () => reader.go(-1), Home: () => reader.goTo(1), End: () => reader.goTo(Infinity), '+': () => reader.setZoom(reader.z * 1.35), '-': () => reader.setZoom(reader.z / 1.35) }[e.key];
   if (act) { e.preventDefault(); act(); }
@@ -231,11 +251,11 @@ if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.reg
 
 // Telefonda klavye açılınca not paneli üstüne çıkar.
 const vv = window.visualViewport;
-const lift = () => $('notes').style.setProperty('--kb', Math.max(0, innerHeight - vv.height - vv.offsetTop) + 'px');
+const lift = () => $('reader').style.setProperty('--kb', Math.max(0, innerHeight - vv.height - vv.offsetTop) + 'px');
 vv?.addEventListener('resize', lift); vv?.addEventListener('scroll', lift);
 
 library.load().then(async () => {
-  try { await Promise.all([notes.load(), stats.load()]); await sync.load(); } catch (e) { console.error(e); }
+  try { await Promise.all([notes.load(), stats.load()]); await sync.load(); library.render(); } catch (e) { console.error(e); }
   setView('books');
   let id = null;
   try { id = sessionStorage.getItem('ceviz.acik'); } catch { /* önemli değil */ }

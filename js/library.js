@@ -3,11 +3,11 @@ import { openPdf } from './pdf.js';
 
 const $ = (id) => document.getElementById(id);
 const percent = (b) => Math.round((b.last || 0) / b.pages * 100);
-const status = (b) => !b.opened ? 'Yeni' : b.last >= b.pages ? 'Bitti' : `%${percent(b)} okundu`;
+const status = (b) => !b.opened ? 'Yeni' : `%${percent(b)} okundu`;
 
 export class Library {
-  constructor({ onOpen, oldPlace, notesOf, onRemove, onSave }) {
-    Object.assign(this, { onOpen, oldPlace, notesOf, onRemove, onSave, books: [], local: new Set(), covers: new Map() });
+  constructor({ onOpen, oldPlace, notesOf, onRemove, onSave, isDone, setDone }) {
+    Object.assign(this, { onOpen, oldPlace, notesOf, onRemove, onSave, isDone, setDone, books: [], local: new Set(), covers: new Map() });
     $('add').onclick = $('pick').onclick = () => $('file').click();
     $('file').onchange = (e) => { this.add([...e.target.files]); e.target.value = ''; };
     $('resume').onclick = () => this.current && onOpen(this.current);
@@ -77,7 +77,7 @@ export class Library {
     await db.remove(b.id, this.notesOf(b.id).map((n) => n.id));
     this.books = this.books.filter((x) => x !== b); this.local.delete(b.id); this.setCover(b.id, null);
   }
-  status(b) { return this.local.has(b.id) ? status(b) : b.file ? 'İndirmek için dokun' : 'Dosyası bu cihazda yok'; }
+  status(b) { return this.local.has(b.id) ? (this.isDone(b.id) ? 'Bitti' : status(b)) : b.file ? 'İndirmek için dokun' : 'Dosyası bu cihazda yok'; }
 
   // --- Raflar ---------------------------------------------------------------
   columns() { return Math.max(3, Math.min(7, Math.floor($('shelves').clientWidth / 165))); }
@@ -125,7 +125,7 @@ export class Library {
     $('bookName').value = book.title;
     $('coverPage').value = book.coverPage; $('coverPage').max = book.pages;
     $('preview').src = this.covers.get(book.id) ?? '';
-    $('editNote').textContent = '';
+    $('editNote').textContent = ''; $('bookDone').checked = this.isDone(book.id);
     $('sure').hidden = true; $('remove').hidden = false;
     $('edit').showModal();
   }
@@ -153,6 +153,7 @@ export class Library {
       b.title = $('bookName').value.trim() || b.title;
       if (this.newCover) { b.coverPage = this.newCover.page; this.setCover(b.id, this.newCover.blob); }
       this.save(b, this.newCover?.blob);
+      if ($('bookDone').checked !== this.isDone(b.id)) this.setDone(b, $('bookDone').checked);
       $('edit').close(); this.render();
     };
     $('cancelEdit').onclick = () => $('edit').close();
